@@ -265,13 +265,15 @@ var store = {
 };
 
 /* ============ state ============ */
-function defOpts() { return { online: false, cleanOn: false, clean: 0, deliv: 0, min: 0, note: '' }; }
+function defOpts() { return { online: false, cleanOn: false, clean: 0, bonOn: false, bon: 0, deliv: 0, min: 0, note: '' }; }
 function normOpts(o) {
   var d = defOpts();
   if (!o) return d;
   if (o.online === true || o.online === false) d.online = o.online;
   if (o.cleanOn === true || o.cleanOn === false) d.cleanOn = o.cleanOn;
+  if (o.bonOn === true || o.bonOn === false) d.bonOn = o.bonOn;
   if (typeof o.clean === 'number') d.clean = o.clean;
+  if (typeof o.bon === 'number') d.bon = o.bon;
   if (typeof o.deliv === 'number') d.deliv = o.deliv;
   if (typeof o.min === 'number') d.min = o.min;
   if (typeof o.note === 'string') d.note = o.note;
@@ -466,20 +468,26 @@ function sellView() {
 function openSale(pid) {
   var p = productById(pid);
   if (!p) return;
-  sh = { n: 'sale', pid: pid, unit: p.unit, qty: p.unit === 'pc' ? '1' : '', price: p.price ? money(p.price) : '', field: 'qty', mode: 'cash', customerId: null, clean: false, freshQty: true, freshPrice: true };
+  sh = { n: 'sale', pid: pid, unit: p.unit, qty: p.unit === 'pc' ? '1' : '', price: p.price ? money(p.price) : '', field: 'qty', mode: 'cash', customerId: null, clean: false, bon: false, freshQty: true, freshPrice: true };
   renderSheet();
 }
 function saleDraftTotal() {
   var q = parseQty(sh.qty, sh.unit), p = parseMoney(sh.price);
   var base = sh.unit === 'kg' ? Math.round(q * p / 1000) : q * p;
-  return base + (sh.clean ? (S.opts.clean || 0) : 0);
+  return base + (sh.clean ? (S.opts.clean || 0) : 0) + (sh.bon ? (S.opts.bon || 0) : 0);
+}
+function svcRow(kind, label, price, on) {
+  return '<button type="button" class="ln clean" data-act="' + kind + '-toggle" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+    '<span>' + label + ' <em class="tag">مسؤولية المحل</em></span>' +
+    '<b>' + (on ? '+ ' + money(price) + ' ج.م' : 'ضيف ' + money(price) + ' ج.م') + '</b></button>';
 }
 function cleanRow() {
   if (!S.opts.cleanOn || !(S.opts.clean > 0)) return '';
-  var on = !!sh.clean;
-  return '<button type="button" class="ln clean" data-act="clean-toggle" aria-pressed="' + (on ? 'true' : 'false') + '">' +
-    '<span>تنظيف <em class="tag">مسؤولية المحل</em></span>' +
-    '<b>' + (on ? '+ ' + money(S.opts.clean) + ' ج.م' : 'ضيف ' + money(S.opts.clean) + ' ج.م') + '</b></button>';
+  return svcRow('clean', 'تنظيف', S.opts.clean, !!sh.clean);
+}
+function bonRow() {
+  if (!S.opts.bonOn || !(S.opts.bon > 0)) return '';
+  return svcRow('bon', 'مخلية', S.opts.bon, !!sh.bon);
 }
 function keyPress(k) {
   var f = sh.field;
@@ -523,8 +531,8 @@ function saleSheet() {
     '<div class="big">' + esc(bigVal) + '<span>' + bigUnit + '</span></div></div>' +
     '<button type="button" class="ln" data-act="field" data-v="qty" aria-pressed="' + (activeQty ? 'true' : 'false') + '"><span>الكمية</span><b>' + (sh.qty ? qtyT(parseQty(sh.qty, sh.unit), sh.unit) : '—') + '</b></button>' +
     '<button type="button" class="ln" data-act="field" data-v="price" aria-pressed="' + (activeQty ? 'false' : 'true') + '"><span>السعر ' + (sh.unit === 'kg' ? 'للكيلو' : 'للقطعة') + '</span><b>' + (sh.price ? money(parseMoney(sh.price)) + ' ج.م' : '—') + '</b></button>' +
-    cleanRow() +
-    '<div class="total"><span class="lb">الإجمالي' + (sh.clean ? '<i class="sub">منها تنظيف ' + money(S.opts.clean) + ' ج.م</i>' : '') + '</span><span class="vl">' + money(total) + ' <span style="font-size:13px;font-weight:700">ج.م</span></span></div>' +
+    cleanRow() + bonRow() +
+    '<div class="total"><span class="lb">الإجمالي' + (sh.clean || sh.bon ? '<i class="sub">' + (sh.clean ? 'منها تنظيف ' + money(S.opts.clean) + ' ج.م' : '') + (sh.clean && sh.bon ? ' · ' : '') + (sh.bon ? 'منها مخلية ' + money(S.opts.bon) + ' ج.م' : '') + '</i>' : '') + '</span><span class="vl">' + money(total) + ' <span style="font-size:13px;font-weight:700">ج.م</span></span></div>' +
     '<div class="seg">' +
     '<button type="button" data-act="mode" data-v="cash" aria-pressed="' + (sh.mode === 'cash' ? 'true' : 'false') + '">كاش</button>' +
     '<button type="button" data-act="mode" data-v="credit" aria-pressed="' + (sh.mode === 'credit' ? 'true' : 'false') + '">آجل</button>' +
@@ -553,6 +561,7 @@ function saveSale() {
     id: uid(), no: ++S.seq, ts: Date.now(),
     items: [{ pid: p.id, name: p.name, unit: p.unit, qty: q, price: pr, total: total }],
     clean: sh.clean ? (S.opts.clean || 0) : 0,
+    bon: sh.bon ? (S.opts.bon || 0) : 0,
     total: total, mode: sh.mode, customerId: sh.customerId || null, voided: false
   };
   S.sales.push(sale);
@@ -651,6 +660,7 @@ function receiptText(sale) {
     lines.push(it.name + ' ' + qtyT(it.qty, it.unit) + ' × ' + money(it.price) + ' = ' + money(it.total) + ' ج.م');
   });
   if (sale.clean) lines.push('تنظيف (مسؤولية المحل) = ' + money(sale.clean) + ' ج.م');
+  if (sale.bon) lines.push('مخلية (مسؤولية المحل) = ' + money(sale.bon) + ' ج.م');
   lines.push('————————————');
   lines.push('الإجمالي: ' + money(sale.total) + ' ج.م');
   lines.push(sale.mode === 'credit' ? 'آجل' : 'كاش');
@@ -870,7 +880,7 @@ function saleView(id) {
     (s.voided ? '<div class="note red" style="margin-top:12px">الفاتورة دي ملغية ومش محسوبة في أي حساب.</div>' : '') +
     '<div style="margin-top:12px">' + s.items.map(function (it) {
       return '<div class="line"><span>' + esc(it.name) + ' · ' + qtyT(it.qty, it.unit) + ' × ' + money(it.price) + '</span><b>' + money(it.total) + ' ج.م</b></div>';
-    }).join('') + (s.clean ? '<div class="line"><span>تنظيف <em class="tag">مسؤولية المحل</em></span><b>' + money(s.clean) + ' ج.م</b></div>' : '') + '</div>' +
+    }).join('') + (s.clean ? '<div class="line"><span>تنظيف <em class="tag">مسؤولية المحل</em></span><b>' + money(s.clean) + ' ج.م</b></div>' : '') + (s.bon ? '<div class="line"><span>مخلية <em class="tag">مسؤولية المحل</em></span><b>' + money(s.bon) + ' ج.م</b></div>' : '') + '</div>' +
     '<div class="total"><span class="lb">الإجمالي</span><span class="vl">' + money(s.total) + ' <span style="font-size:14px;font-weight:700">ج.م</span></span></div>' +
     (c ? '<div class="line"><span>العميل</span><b>' + esc(c.name) + '</b></div>' : '') +
     '</div>';
@@ -899,6 +909,7 @@ function orderPayload() {
     p: (S.shop && S.shop.phone) || '',
     a: (S.shop && S.shop.address) || '',
     c: o.cleanOn ? o.clean : 0,
+    b: o.bonOn ? o.bon : 0,
     d: o.deliv || 0,
     m: o.min || 0,
     t: o.note || '',
@@ -917,6 +928,7 @@ function orderMsgText() {
   });
   lines.push('');
   if (o.cleanOn && o.clean > 0) lines.push('تنظيف: + ' + money(o.clean) + ' ج.م (مسؤولية المحل)');
+  if (o.bonOn && o.bon > 0) lines.push('مخلية: + ' + money(o.bon) + ' ج.م (مسؤولية المحل)');
   if (o.deliv > 0) lines.push('التوصيل: ' + money(o.deliv) + ' ج.م');
   else lines.push('الاستلام من المحل');
   if (o.min > 0) lines.push('أقل طلب: ' + money(o.min) + ' ج.م');
@@ -927,13 +939,14 @@ function orderMsgText() {
   return lines.join('\n');
 }
 function ofSave() {
-  S.opts = { online: !!of.online, cleanOn: !!of.cleanOn, clean: parseMoney(of.clean), deliv: parseMoney(of.deliv), min: parseMoney(of.min), note: (of.note || '').trim() };
+  S.opts = { online: !!of.online, cleanOn: !!of.cleanOn, clean: parseMoney(of.clean), bonOn: !!of.bonOn, bon: parseMoney(of.bon), deliv: parseMoney(of.deliv), min: parseMoney(of.min), note: (of.note || '').trim() };
   persist();
 }
 function onlineView() {
   if (!of) of = {
     online: !!S.opts.online, cleanOn: !!S.opts.cleanOn,
     clean: S.opts.clean ? money(S.opts.clean) : '',
+    bonOn: !!S.opts.bonOn, bon: S.opts.bon ? money(S.opts.bon) : '',
     deliv: S.opts.deliv ? money(S.opts.deliv) : '',
     min: S.opts.min ? money(S.opts.min) : '',
     note: S.opts.note || ''
@@ -948,6 +961,10 @@ function onlineView() {
     '<input class="in" style="flex:1" data-bind="of.clean" value="' + esc(of.clean) + '" inputmode="decimal" placeholder="0">' +
     '<button type="button" class="chip" style="min-height:52px;min-width:92px;font-size:14px" data-act="of-cleanon" aria-pressed="' + (of.cleanOn ? 'true' : 'false') + '">' + (of.cleanOn ? 'مفعّل' : 'مقفول') + '</button>' +
     '</div><p class="hint">بتظهر للعميل كخانة يختارها، وبتتضاف على إجمالي طلبه.</p></div>' +
+    '<div class="fld"><label>المخلية (إنت المسؤول عنها)</label><div style="display:flex;gap:8px;align-items:center">' +
+    '<input class="in" style="flex:1" data-bind="of.bon" value="' + esc(of.bon) + '" inputmode="decimal" placeholder="0">' +
+    '<button type="button" class="chip" style="min-height:52px;min-width:92px;font-size:14px" data-act="of-bonon" aria-pressed="' + (of.bonOn ? 'true' : 'false') + '">' + (of.bonOn ? 'مفعّل' : 'مقفول') + '</button>' +
+    '</div><p class="hint">خانة تانية للعميل: الفرخة منزوعة العضم، بسعر لوحده.</p></div>' +
     '<div class="fld"><label>التوصيل</label><input class="in" data-bind="of.deliv" value="' + esc(of.deliv) + '" inputmode="decimal" placeholder="0"><p class="hint">سيبها فاضية لو مفيش توصيل.</p></div>' +
     '<div class="fld"><label>أقل طلب</label><input class="in" data-bind="of.min" value="' + esc(of.min) + '" inputmode="decimal" placeholder="0"></div>' +
     '<div class="fld" style="margin-bottom:0"><label>ملاحظة تظهر للعميل (اختياري)</label><input class="in" data-bind="of.note" value="' + esc(of.note) + '" placeholder="مثال: التوصيل من ٩ الصبح لـ٩ بالليل"></div>' +
@@ -981,7 +998,7 @@ function settingsView() {
     '<button type="button" class="row" data-act="goto" data-v="backup"><div class="grow"><div class="nm">النسخة الاحتياطية</div><div class="dt">احفظ بياناتك في ملف، أو رجّعها من ملف</div></div><span class="chev">' + ic.chev + '</span></button>' +
     '</div></div>';
   inner += '<div class="sec"><div class="note">البيانات كلها على الموبايل ده. مفيش حساب ولا إنترنت. اعمل نسخة احتياطية كل فترة من شاشة النسخة الاحتياطية.</div></div>';
-  inner += '<p class="hint" style="text-align:center;margin-top:18px">' + APP_NAME + ' · إصدار 1.1</p>';
+  inner += '<p class="hint" style="text-align:center;margin-top:18px">' + APP_NAME + ' · إصدار 1.2</p>';
   return shell(inner, { title: 'الإعدادات', back: true });
 }
 var impText = '';
@@ -1181,10 +1198,12 @@ function onClick(e) {
   /* sale sheet */
   if (act === 'open-sale') { openSale(v); return; }
   if (act === 'clean-toggle') { sh.clean = !sh.clean; renderSheet(); return; }
+  if (act === 'bon-toggle') { sh.bon = !sh.bon; renderSheet(); return; }
 
   /* online orders */
   if (act === 'of-online') { of.online = v === '1'; ofSave(); render(); return; }
   if (act === 'of-cleanon') { of.cleanOn = !of.cleanOn; ofSave(); render(); return; }
+  if (act === 'of-bonon') { of.bonOn = !of.bonOn; ofSave(); render(); return; }
   if (act === 'copy-order-link') { copyText(orderURL()); return; }
   if (act === 'send-offer') { window.open(waLink(orderMsgText()), '_blank'); return; }
   if (act === 'key') { keyPress(v); return; }

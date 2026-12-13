@@ -553,13 +553,15 @@ function saleSheet() {
 function saveSale() {
   var p = productById(sh.pid);
   if (!p) return;
-  var q = parseQty(sh.qty, sh.unit), pr = parseMoney(sh.price), total = saleDraftTotal();
+  var q = parseQty(sh.qty, sh.unit), pr = parseMoney(sh.price);
+  var line = sh.unit === 'kg' ? Math.round(q * pr / 1000) : q * pr;
+  var total = saleDraftTotal();
   if (!(q > 0)) { toast('اكتب الكمية الأول'); sh.field = 'qty'; renderSheet(); return; }
   if (!(pr > 0)) { toast('حدد السعر الأول'); sh.field = 'price'; renderSheet(); return; }
   if (sh.mode === 'credit' && !sh.customerId) { toast('الآجل لازم يكون على عميل'); openPick(true); return; }
   var sale = {
     id: uid(), no: ++S.seq, ts: Date.now(),
-    items: [{ pid: p.id, name: p.name, unit: p.unit, qty: q, price: pr, total: total }],
+    items: [{ pid: p.id, name: p.name, unit: p.unit, qty: q, price: pr, total: line }],
     clean: sh.clean ? (S.opts.clean || 0) : 0,
     bon: sh.bon ? (S.opts.bon || 0) : 0,
     total: total, mode: sh.mode, customerId: sh.customerId || null, voided: false

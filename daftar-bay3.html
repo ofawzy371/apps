@@ -1300,7 +1300,7 @@ function onClick(e) {
     return;
   }
   if (act === 'export') { exportBackup(); return; }
-  if (act === 'copy-json') { copyText(JSON.stringify(S)); return; }
+  if (act === 'copy-json') { exportBackup(true); return; }
   if (act === 'import-click') { var inp = document.getElementById('impfile'); if (inp) inp.click(); return; }
   if (act === 'import-paste') {
     if (!impText.trim()) { toast('الصق نص النسخة الأول'); return; }
@@ -1360,13 +1360,322 @@ function onKey(e) {
 }
 
 /* ============ boot ============ */
+/* ============ قفل التطبيق + النسخة المشفّرة ============ */
+var LOCK_KEY = 'daftar_lock_v1';
+var LOCK_ITER = 200000;
+var ENC_ITER = 250000;
+var LOCK_IDLE_MS = 5 * 60 * 1000;
+var lockUnlocked = false;
+var lockHiddenAt = 0;
+var lockReadyResolve = null;
+var lockReadyPromise = new Promise(function (r) { lockReadyResolve = r; });
+
+function hasCrypto() {
+  try { return !!(window.crypto && window.crypto.subtle && window.crypto.subtle.importKey && window.TextEncoder && window.TextDecoder && window.Promise); } catch (e) { return false; }
+}
+function b64(buf) { var a = new Uint8Array(buf), s = ''; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
+function unb64(s) { var bin = atob(s), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+function rndBytes(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+function pbkdf2(pass, salt, iter) {
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(pass), { name: 'PBKDF2' }, false, ['deriveBits'])
+    .then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, k, 256); });
+}
+function lockRec() { try { var raw = localStorage.getItem(LOCK_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+function setLockRec(r) { try { localStorage.setItem(LOCK_KEY, JSON.stringify(r)); } catch (e) { } }
+function lockTries() { try { var raw = localStorage.getItem(LOCK_KEY + '_t'); return raw ? JSON.parse(raw) : { n: 0, at: 0 }; } catch (e) { return { n: 0, at: 0 }; } }
+function setLockTries(o) { try { localStorage.setItem(LOCK_KEY + '_t', JSON.stringify(o)); } catch (e) { } }
+function lockBlocked() { var t = lockTries(); return (t.n >= 5) && (Date.now() - t.at < 60000); }
+
+function lockBox(html) {
+  var el = document.createElement('div');
+  el.className = 'wrap center';
+  el.id = 'lockwrap';
+  el.style.zIndex = '90';
+  el.innerHTML = '<div class="bd"></div><div class="sheet" style="border-radius:22px;max-width:430px">' + html + '</div>';
+  document.body.appendChild(el);
+  return el;
+}
+function lockClose() { var el = document.getElementById('lockwrap'); if (el && el.parentNode) el.parentNode.removeChild(el); }
+
+function showSetup() {
+  var el = lockBox(
+    '<h2 style="margin:0 0 6px;font-size:20px">اقفل البرنامج برمز</h2>' +
+    '<p class="hint" style="margin:0 0 14px">اكتب رمز من 4 لـ 8 أرقام. هيتطلب منك كل مرة تفتح البرنامج على الموبايل ده.</p>' +
+    '<div class="fld"><label>رمز القفل</label><input class="in" id="lock1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="••••"></div>' +
+    '<div class="fld"><label>تأكيد الرمز</label><input class="in" id="lock2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="••••"></div>' +
+    '<div class="note red" style="margin-bottom:12px">الرمز ده لو نسيته مش هتقدر تفتح البرنامج. مفيش استرجاع من جوه البرنامج.</div>' +
+    '<div id="lockerr" class="hint" style="color:var(--red);margin:0 2px 10px;display:none"></div>' +
+    '<button type="button" class="btn primary" id="locksave">احفظ الرمز</button>'
+  );
+  var a = el.querySelector('#lock1'), b = el.querySelector('#lock2'), btn = el.querySelector('#locksave'), err = el.querySelector('#lockerr');
+  function fail(m) { err.textContent = m; err.style.display = 'block'; }
+  function submit() {
+    var c1 = (a.value || '').trim(), c2 = (b.value || '').trim();
+    err.style.display = 'none';
+    if (!/^\d{4,8}$/.test(c1)) { fail('الرمز لازم يكون من 4 لـ 8 أرقام'); return; }
+    if (c1 !== c2) { fail('الرمزين مش زي بعض'); return; }
+    btn.disabled = true;
+    var salt = rndBytes(16);
+    pbkdf2(c1, salt, LOCK_ITER).then(function (bits) {
+      setLockRec({ v: 1, salt: b64(salt), iter: LOCK_ITER, hash: b64(bits), at: Date.now() });
+      setLockTries({ n: 0, at: 0 });
+      lockUnlocked = true;
+      lockClose();
+      if (lockReadyResolve) { var r = lockReadyResolve; lockReadyResolve = null; r(); } else { render(); }
+      toast('اتقفل البرنامج بالرمز');
+    }).catch(function () { btn.disabled = false; fail('حصلت مشكلة، حاول تاني'); });
+  }
+  btn.addEventListener('click', submit);
+  b.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+  setTimeout(function () { try { a.focus(); } catch (e) { } }, 120);
+}
+
+function showUnlock(afterRelock) {
+  var rec = lockRec();
+  if (!rec) { showSetup(); return; }
+  var el = lockBox(
+    '<h2 style="margin:0 0 6px;font-size:20px">البرنامج مقفول</h2>' +
+    '<p class="hint" style="margin:0 0 14px">اكتب رمز القفل اللي عملته على الموبايل ده.</p>' +
+    '<div class="fld"><label>رمز القفل</label><input class="in" id="lock1" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="••••"></div>' +
+    '<div id="lockerr" class="hint" style="color:var(--red);margin:0 2px 10px;display:none"></div>' +
+    '<button type="button" class="btn primary" id="lockopen">افتح</button>' +
+    '<button type="button" class="btn ghost" id="lockforgot" style="margin-top:10px">نسيت الرمز؟</button>'
+  );
+  var inp = el.querySelector('#lock1'), btn = el.querySelector('#lockopen'), err = el.querySelector('#lockerr'), forgot = el.querySelector('#lockforgot');
+  function fail(m) { err.textContent = m; err.style.display = 'block'; }
+  function submit() {
+    var code = (inp.value || '').trim();
+    err.style.display = 'none';
+    if (!/^\d{4,8}$/.test(code)) { fail('اكتب الرمز كامل'); return; }
+    if (lockBlocked()) { fail('محاولات كتير. استنى دقيقة وحاول تاني'); return; }
+    btn.disabled = true;
+    pbkdf2(code, unb64(rec.salt), rec.iter || LOCK_ITER).then(function (bits) {
+      if (b64(bits) === rec.hash) {
+        setLockTries({ n: 0, at: 0 });
+        lockUnlocked = true;
+        lockClose();
+        if (afterRelock) { render(); }
+        else if (lockReadyResolve) { var r = lockReadyResolve; lockReadyResolve = null; r(); }
+      } else {
+        var t = lockTries(); t.n = (t.n || 0) + 1; t.at = Date.now(); setLockTries(t);
+        btn.disabled = false; inp.value = ''; fail('الرمز غلط');
+      }
+    }).catch(function () { btn.disabled = false; fail('حصلت مشكلة، حاول تاني'); });
+  }
+  btn.addEventListener('click', submit);
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+  forgot.addEventListener('click', function () {
+    fail('لو الرمز ضاع: امسح بيانات الموقع من إعدادات المتصفح، وبعدين افتح البرنامج وارجّع نسخة احتياطية مشفّرة.');
+  });
+  setTimeout(function () { try { inp.focus(); } catch (e) { } }, 120);
+}
+
+function lockStart() {
+  if (!hasCrypto()) { lockUnlocked = true; if (lockReadyResolve) { var r = lockReadyResolve; lockReadyResolve = null; r(); } return lockReadyPromise; }
+  if (!lockRec()) showSetup(); else showUnlock(false);
+  return lockReadyPromise;
+}
+
+function passModal(title, note, okLabel, single, cb) {
+  var el = lockBox(
+    '<h2 style="margin:0 0 6px;font-size:19px">' + esc(title) + '</h2>' +
+    (note ? '<p class="hint" style="margin:0 0 12px">' + note + '</p>' : '') +
+    '<div class="fld"><label>' + (single ? 'كلمة السر' : 'كلمة السر (8 حروف على الأقل)') + '</label><input class="in" id="pass1" type="password" autocomplete="new-password"></div>' +
+    (single ? '' : '<div class="fld"><label>تأكيد كلمة السر</label><input class="in" id="pass2" type="password" autocomplete="new-password"></div>') +
+    (single ? '' : '<div class="note red" style="margin-bottom:12px">لو نسيت كلمة السر مش ممكن نرجّع الملف. احفظها في مكان آمن.</div>') +
+    '<div id="perr" class="hint" style="color:var(--red);margin:0 2px 10px;display:none"></div>' +
+    '<button type="button" class="btn primary" id="pok">' + esc(okLabel) + '</button>' +
+    '<button type="button" class="btn ghost" id="pcancel" style="margin-top:10px">إلغاء</button>'
+  );
+  var p1 = el.querySelector('#pass1'), p2 = el.querySelector('#pass2'), ok = el.querySelector('#pok'), cancel = el.querySelector('#pcancel'), err = el.querySelector('#perr');
+  function fail(m) { err.textContent = m; err.style.display = 'block'; }
+  function go() {
+    var v1 = p1.value || '';
+    err.style.display = 'none';
+    if (!single && v1.length < 8) { fail('كلمة السر 8 حروف على الأقل'); return; }
+    if (single && !v1) { fail('اكتب كلمة السر'); return; }
+    if (!single && v1 !== (p2.value || '')) { fail('كلمتين السر مش زي بعض'); return; }
+    lockClose();
+    cb(v1);
+  }
+  ok.addEventListener('click', go);
+  if (p2) p2.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  else p1.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  cancel.addEventListener('click', function () { lockClose(); });
+  setTimeout(function () { try { p1.focus(); } catch (e) { } }, 120);
+}
+
+function encEnvelope(pass) {
+  var salt = rndBytes(16), iv = rndBytes(12), payload = JSON.stringify(S);
+  return pbkdf2(pass, salt, ENC_ITER).then(function (bits) {
+    return crypto.subtle.importKey('raw', bits, { name: 'AES-GCM' }, false, ['encrypt']);
+  }).then(function (key) {
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(payload));
+  }).then(function (ct) {
+    return JSON.stringify({
+      app: 'daftar-bay3', v: 2, enc: 'AES-GCM', kdf: 'PBKDF2-SHA256', iter: ENC_ITER,
+      salt: b64(salt), iv: b64(iv), ct: b64(ct), savedAt: Date.now()
+    }, null, 1);
+  });
+}
+function decEnvelope(env, pass) {
+  var salt = unb64(env.salt), iv = unb64(env.iv), ct = unb64(env.ct), iter = env.iter || ENC_ITER;
+  return pbkdf2(pass, salt, iter).then(function (bits) {
+    return crypto.subtle.importKey('raw', bits, { name: 'AES-GCM' }, false, ['decrypt']);
+  }).then(function (key) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, ct);
+  }).then(function (buf) { return JSON.parse(new TextDecoder().decode(buf)); });
+}
+
+function exportBackup(copyOnly) {
+  if (!hasCrypto()) { toast('الجهاز مش بيدعم التشفير'); return; }
+  passModal(copyOnly ? 'انسخ النسخة المشفّرة' : 'حمّل نسخة مشفّرة',
+    'النسخة هتتشفر بكلمة سر تختارها، ومن غيرها الملف مش هيتقري.', 'تمام', false, function (pass) {
+      encEnvelope(pass).then(function (env) {
+        if (copyOnly) { copyText(env); toast('اتنسخت النسخة المشفّرة'); return; }
+        var name = 'daftar-bay3-' + dkey(Date.now()) + '.enc.json';
+        try {
+          var blob = new Blob([env], { type: 'application/json' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url; a.download = name;
+          document.body.appendChild(a); a.click();
+          setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+          toast('اتحفظ ملف النسخة المشفّرة');
+        } catch (e) { copyText(env); toast('التحميل مش متاح، اتنسخ النص المشفّر'); }
+      }).catch(function () { toast('حصلت مشكلة في التشفير، حاول تاني'); });
+    });
+}
+
+function applyImport(data) {
+  if (!data || !Array.isArray(data.products) || !Array.isArray(data.sales)) { toast('ده مش ملف نسخة من البرنامج'); return; }
+  dlg = {
+    title: 'رجّع النسخة؟',
+    body: 'هيتم استبدال البيانات الحالية بـ ' + data.sales.length + ' فاتورة و' + (data.customers || []).length + ' عميل.',
+    ok: 'رجّع',
+    danger: true,
+    fn: function () {
+      S = Object.assign(blank(), data);
+      if (!Array.isArray(S.customers)) S.customers = [];
+      if (!Array.isArray(S.payments)) S.payments = [];
+      if (typeof S.seq !== 'number') S.seq = 1000 + S.sales.length;
+      S.opts = normOpts(S.opts);
+      of = null;
+      persist();
+      sf = null; impText = '';
+      view = { n: 'today' };
+      render();
+      toast('تم الاسترجاع');
+    }
+  };
+  renderSheet();
+}
+
+function importJSON(raw) {
+  var data;
+  try { data = JSON.parse(raw); } catch (e) { toast('الملف مش مقروء'); return; }
+  if (data && data.v === 2 && data.enc === 'AES-GCM' && data.ct) {
+    if (!hasCrypto()) { toast('الجهاز مش بيدعم فك التشفير'); return; }
+    passModal('فك تشفير النسخة', 'اكتب كلمة السر اللي استخدمتها وقت ما عملت النسخة.', 'افتح النسخة', true, function (pass) {
+      decEnvelope(data, pass).then(function (obj) { applyImport(obj); })
+        .catch(function () { toast('كلمة السر غلط أو الملف بايظ'); });
+    });
+    return;
+  }
+  applyImport(data);
+}
+
+function backupView() {
+  var size = 0;
+  try { size = JSON.stringify(S).length; } catch (e) { }
+  var inner = '<div class="card pad"><div style="display:flex;justify-content:space-between;gap:8px"><span class="lb" style="font-size:13px;color:var(--ink2);font-weight:700">البيانات الحالية</span><b>' + S.sales.length + ' فاتورة · ' + S.customers.length + ' عميل</b></div>' +
+    '<p class="hint" style="margin-top:6px">حجم البيانات: ' + Math.max(1, Math.round(size / 1024)) + ' كيلوبايت</p></div>';
+  inner += '<div class="sec"><div class="sech"><h2>قفل البرنامج</h2></div>' +
+    '<button type="button" class="btn ghost" data-act="lock-now">اقفل البرنامج دلوقتي</button>' +
+    '<button type="button" class="btn ghost" style="margin-top:10px" data-act="lock-change">غيّر رمز القفل</button>' +
+    '<p class="hint">الرمز بيتطلب كل مرة تفتح البرنامج. لو نسيته مفيش استرجاع من جوه البرنامج.</p></div>';
+  inner += '<div class="sec"><div class="sech"><h2>احفظ نسخة مشفّرة</h2></div>' +
+    '<button type="button" class="btn primary" data-act="export">حمّل ملف النسخة المشفّرة</button>' +
+    '<button type="button" class="btn ghost" style="margin-top:10px" data-act="copy-json">انسخ النسخة المشفّرة كنص</button>' +
+    '<p class="hint">الملف بيتحفظ في التحميلات على الموبايل، ومحتواه مشفّر بكلمة سر بتختارها. من غير الكلمة دي الملف مش هيتقري، ولو ضاعت مفيش استرجاع.</p></div>';
+  inner += '<div class="sec"><div class="sech"><h2>رجّع نسخة</h2></div>' +
+    '<button type="button" class="btn ghost" data-act="import-click">اختار ملف النسخة</button>' +
+    '<input id="impfile" type="file" accept=".json,application/json" style="display:none">' +
+    '<div class="fld" style="margin-top:12px"><label>أو الصق نص النسخة هنا</label><textarea class="in" data-bind="imp" placeholder="الصق محتوى ملف النسخة"></textarea></div>' +
+    '<button type="button" class="btn ghost" data-act="import-paste">رجّع من النص</button>' +
+    '<p class="hint">بيقرا النسخ المشفّرة الجديدة، والنسخ القديمة من غير تشفير كمان. الاسترجاع بيستبدل كل البيانات اللي على الموبايل.</p></div>';
+  inner += '<div class="sec"><div class="sech"><h2>من الأول</h2></div>' +
+    '<button type="button" class="btn danger" data-act="ask-reset">امسح كل البيانات</button>' +
+    '<p class="hint">ده بيمسح المنتجات والعملاء والفواتير من الموبايل. مش ممكن الرجوع بعد كده إلا من نسخة احتياطية.</p></div>';
+  return shell(inner, { title: 'النسخة الاحتياطية', back: true });
+}
+
+function changeLockCode() {
+  var rec = lockRec();
+  if (!rec) { showSetup(); return; }
+  passModal('غيّر رمز القفل', 'اكتب رمز القفل الحالي الأول.', 'التالي', true, function (code) {
+    pbkdf2(code, unb64(rec.salt), rec.iter || LOCK_ITER).then(function (bits) {
+      if (b64(bits) !== rec.hash) { toast('الرمز الحالي غلط'); return; }
+      setLockTries({ n: 0, at: 0 });
+      lockBox(
+        '<h2 style="margin:0 0 6px;font-size:19px">رمز جديد</h2>' +
+        '<div class="fld"><label>الرمز الجديد</label><input class="in" id="lock1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="••••"></div>' +
+        '<div class="fld"><label>تأكيد الرمز</label><input class="in" id="lock2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="••••"></div>' +
+        '<div class="note red" style="margin-bottom:12px">لو نسيت الرمز الجديد مش هتقدر تفتح البرنامج.</div>' +
+        '<div id="lockerr" class="hint" style="color:var(--red);margin:0 2px 10px;display:none"></div>' +
+        '<button type="button" class="btn primary" id="locksave">احفظ الرمز الجديد</button>' +
+        '<button type="button" class="btn ghost" id="lcancel" style="margin-top:10px">إلغاء</button>'
+      );
+      var el = document.getElementById('lockwrap');
+      var a = el.querySelector('#lock1'), b = el.querySelector('#lock2'), ok = el.querySelector('#locksave'), err = el.querySelector('#lockerr');
+      el.querySelector('#lcancel').addEventListener('click', lockClose);
+      ok.addEventListener('click', function () {
+        var c1 = (a.value || '').trim(), c2 = (b.value || '').trim();
+        err.style.display = 'none';
+        if (!/^\d{4,8}$/.test(c1)) { err.textContent = 'الرمز لازم يكون من 4 لـ 8 أرقام'; err.style.display = 'block'; return; }
+        if (c1 !== c2) { err.textContent = 'الرمزين مش زي بعض'; err.style.display = 'block'; return; }
+        var salt = rndBytes(16);
+        pbkdf2(c1, salt, LOCK_ITER).then(function (bits2) {
+          setLockRec({ v: 1, salt: b64(salt), iter: LOCK_ITER, hash: b64(bits2), at: Date.now() });
+          lockClose();
+          toast('اتغير رمز القفل');
+        }).catch(function () { err.textContent = 'حصلت مشكلة، حاول تاني'; err.style.display = 'block'; });
+      });
+    }).catch(function () { toast('حصلت مشكلة، حاول تاني'); });
+  });
+}
+
+document.addEventListener('click', function (e) {
+  var t = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!t) return;
+  var act = t.getAttribute('data-act');
+  if (act === 'lock-now') {
+    e.stopPropagation(); e.preventDefault();
+    if (!lockRec()) { showSetup(); return; }
+    lockUnlocked = false;
+    showUnlock(true);
+  } else if (act === 'lock-change') {
+    e.stopPropagation(); e.preventDefault();
+    changeLockCode();
+  }
+}, true);
+
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') { lockHiddenAt = Date.now(); return; }
+  if (lockHiddenAt && lockUnlocked && lockRec() && (Date.now() - lockHiddenAt) > LOCK_IDLE_MS && !document.getElementById('lockwrap')) {
+    lockUnlocked = false;
+    showUnlock(true);
+  }
+  lockHiddenAt = 0;
+});
+
 (function boot() {
   document.addEventListener('click', onClick);
   document.addEventListener('input', onInput);
   document.addEventListener('keydown', onKey);
   window.addEventListener('pagehide', function () { dirty = true; flush(); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { dirty = true; flush(); } });
-  store.init().then(function () { return store.read(); }).then(function (loaded) {
+  store.init().then(function () { return lockStart(); }).then(function () { return store.read(); }).then(function (loaded) {
     if (loaded && loaded.v === 1) {
       S = Object.assign(blank(), loaded);
       if (!Array.isArray(S.products)) S.products = [];

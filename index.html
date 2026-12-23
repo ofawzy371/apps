@@ -3,61 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fdfcfb">
-<title>كل ألعاب الأستاذة سالي في مكان واحد</title>
-<meta name="description" content="صفحة واحدة فيها كل لعبة، وكل واحدة بآخر نسخة.">
+<meta name="theme-color" content="#123f33">
+<title>كل البرامج — أسامة فوزي</title>
+<meta name="description" content="صفحة واحدة فيها كل برامج أسامة فوزي: برامج العمل والألعاب والمكتبة والمساعد، وكل واحد بآخر نسخة.">
 <style>
   :root{
-    --ink:#251f21; --ink2:#585254; --hairline:#eae9ea; --page:#fdfcfb;
-    --teal:#73a89a; --sand:#f4efec; --radius:14px;
+    --bg:#f7f1e3; --bg2:#efe6d2; --card:#ffffff;
+    --ink:#16241f; --muted:#6f7a70;
+    --brand:#123f33; --brand2:#1b5949; --brand3:#0a2a22;
+    --gold:#c9a227; --gold-soft:#e4cd8a;
+    --line:#e7ddc8;
+    --radius:18px;
+    --shadow:0 2px 10px rgba(18,63,51,.07);
+    --shadow-lg:0 10px 30px rgba(18,63,51,.13);
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{
-    background:var(--page); color:var(--ink);
+    background:var(--bg); color:var(--ink);
     font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Geeza Pro",Arial,sans-serif;
-    font-size:16px; line-height:1.7;
+    font-size:16px; line-height:1.75;
     -webkit-text-size-adjust:100%;
   }
-  .wrap{max-width:760px;margin:0 auto;padding:24px 18px 56px}
-  header h1{font-size:28px; line-height:1.35; margin:0 0 10px; font-weight:700; letter-spacing:-0.01em}
-  .fact{color:#4f8578; font-weight:600; font-size:14px; margin:0 0 14px}
-  .intro{margin:0 0 22px; font-size:15px}
-  figure{margin:0 0 24px}
-  figure img{display:block;width:100%;max-width:390px;height:auto;border-radius:var(--radius);border:1px solid var(--hairline)}
-  figcaption{margin-top:8px;font-size:12px;color:var(--ink2)}
-  .callout{background:var(--sand); border-radius:var(--radius); padding:14px 16px; margin:0 0 28px}
-  .callout h2{font-size:15px; margin:0 0 6px}
-  .callout p{margin:0; font-size:14px}
-  .kicker{margin:0; font-size:12px; color:var(--ink2)}
-  section{margin:0 0 32px}
-  section > h2{font-size:21px; line-height:1.4; margin:2px 0 14px; font-weight:700}
-  .cards{display:grid; gap:12px}
-  .card{border:1px solid var(--hairline); border-radius:var(--radius); padding:16px; display:flex; flex-direction:column; gap:8px; background:#fff}
-  .card-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap}
-  .card h3{margin:0; font-size:19px; line-height:1.4; font-weight:700}
-  .tag{font-size:12px; color:var(--ink2); border:1px solid var(--hairline); border-radius:999px; padding:2px 10px; white-space:nowrap}
-  .aud{margin:0; font-size:13px; color:var(--ink2)}
-  .about{margin:0; font-size:14px}
-  .meta{margin:4px 0 0; padding:0; display:grid; gap:6px}
-  .meta div{display:flex; gap:8px; align-items:baseline; font-size:13px}
-  .meta dt{flex:0 0 auto; min-width:44px; color:var(--ink2); margin:0}
-  .meta dd{flex:1 1 auto; margin:0}
-  .note{margin:0; font-size:12.5px; color:var(--ink2)}
-  .btn{
-    align-self:flex-start; margin-top:auto; display:inline-flex; align-items:center; justify-content:center;
-    min-height:46px; padding:10px 24px; border-radius:999px; background:var(--ink); color:#fff;
-    text-decoration:none; font-weight:600; font-size:15px;
+  .wrap{max-width:820px;margin:0 auto;padding:22px 16px 56px}
+
+  header{margin:0 0 20px}
+  h1{font-size:27px; line-height:1.35; margin:0 0 8px; font-weight:800; letter-spacing:-0.01em; color:var(--brand3)}
+  .fact{color:var(--brand2); font-weight:600; font-size:14px; margin:0}
+  .mode{margin:8px 0 0; font-size:12.5px; color:var(--muted); display:none}
+  .mode.on{display:block}
+
+  /* كارت الملف المضغوط */
+  .zip{
+    display:block; text-decoration:none; color:inherit;
+    background:linear-gradient(160deg,var(--brand2),var(--brand3));
+    border-radius:var(--radius); padding:20px 18px; margin:0 0 14px;
+    box-shadow:var(--shadow-lg); border:1px solid var(--brand3);
+    position:relative; overflow:hidden;
   }
-  .btn:active{opacity:.85}
-  .sub{margin:2px 0 0; font-size:12.5px; color:var(--ink2)}
-  .sub a{color:var(--ink)}
-  footer{margin-top:8px; font-size:13px; color:var(--ink2); border-top:1px solid var(--hairline); padding-top:16px}
-  @media (min-width:768px){
-    .wrap{padding:40px 32px 64px}
-    header h1{font-size:36px}
-    .cards{grid-template-columns:1fr 1fr; gap:16px}
-    .intro{font-size:16px}
+  .zip::after{
+    content:""; position:absolute; inset:0 auto 0 0; width:6px;
+    background:linear-gradient(180deg,var(--gold),var(--gold-soft));
+  }
+  .zip .badge{
+    display:inline-block; font-size:12px; font-weight:700; letter-spacing:.02em;
+    color:var(--brand3); background:var(--gold); border-radius:999px; padding:2px 12px; margin-bottom:10px;
+  }
+  .zip h2{color:#fff; font-size:21px; line-height:1.4; margin:0 0 6px; font-weight:800}
+  .zip p{color:#e8f0ec; font-size:14px; margin:0 0 14px}
+  .zip .cta{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    min-height:46px; padding:10px 22px; border-radius:999px;
+    background:var(--gold); color:var(--brand3); font-weight:800; font-size:15px;
+  }
+  .zipnote{margin:0 0 30px; font-size:12.5px; color:var(--muted)}
+
+  section{margin:0 0 34px}
+  .kicker{margin:0; font-size:12px; color:var(--muted); letter-spacing:.04em}
+  section > h2{font-size:20px; line-height:1.4; margin:2px 0 14px; font-weight:800; color:var(--brand3);
+    border-right:4px solid var(--gold); padding-right:10px}
+  .cards{display:grid; gap:12px}
+
+  .card{
+    border:1px solid var(--line); border-radius:var(--radius); padding:16px;
+    display:flex; flex-direction:column; gap:8px; background:var(--card);
+    box-shadow:var(--shadow);
+  }
+  .card-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .ico{
+    flex:0 0 auto; width:38px; height:38px; border-radius:12px; display:grid; place-items:center;
+    background:var(--bg2); font-size:19px; line-height:1;
+  }
+  .card h3{margin:0; font-size:18px; line-height:1.4; font-weight:800; color:var(--brand)}
+  .tag{
+    margin-inline-start:auto; font-size:11.5px; color:var(--brand2);
+    background:#eef4f1; border:1px solid #d8e6df; border-radius:999px; padding:2px 10px; white-space:nowrap;
+  }
+  .tag.warn{color:#8a5a12; background:#fbf3df; border-color:#ecdcb3}
+  .about{margin:0; font-size:14px; color:#33443d}
+  .btn{
+    align-self:stretch; margin-top:6px; display:inline-flex; align-items:center; justify-content:center;
+    min-height:46px; padding:10px 22px; border-radius:999px;
+    background:var(--brand); color:#fff; text-decoration:none; font-weight:700; font-size:15px;
+  }
+  .btn:active{opacity:.88}
+
+  /* تحقق من التحديث */
+  .check{
+    background:transparent; border:0; border-top:1px solid var(--line); border-radius:0;
+    padding:14px 0 0; margin:0 0 26px;
+    display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap;
+  }
+  .check-btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    min-height:44px; padding:9px 20px; border-radius:999px; cursor:pointer;
+    background:var(--card); color:var(--brand); border:1.5px solid var(--gold);
+    font:inherit; font-weight:700; font-size:14.5px;
+  }
+  .check-btn:active{opacity:.85}
+  .check-btn[disabled]{opacity:.6}
+  .check-msg{margin:0; font-size:13.5px; color:var(--muted)}
+  .check-msg:empty{display:none}
+  .check-msg.ok{color:#1f8f5c}
+  .check-msg.new{color:#8a5a12}
+  .check-msg a{color:var(--brand); font-weight:700}
+
+  footer{margin-top:10px; font-size:12.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:16px}
+
+  @media (min-width:700px){
+    .wrap{padding:36px 26px 64px}
+    h1{font-size:34px}
+    .zip{padding:26px 24px}
+    .zip h2{font-size:25px}
+    .cards{grid-template-columns:1fr 1fr; gap:14px}
+    .btn{align-self:flex-start; margin-top:auto}
   }
 </style>
 </head>
@@ -65,81 +124,219 @@
 <div class="wrap">
 
   <header>
-    <h1>كل ألعاب الأستاذة سالي في مكان واحد</h1>
-    <p class="fact">كل لعبة بتتفتح على المتصفح على طول، من غير تثبيت</p>
-    <p class="intro">صفحة واحدة فيها كل لعبة، وكل واحدة بآخر نسخة. الزرار الأساسي في كل كارت بيفتح اللعبة على المتصفح على طول. وفي لعبتين، تحتيه لينك اختياري لو حبيت تثبت نسخة الأندرويد على الموبايل. اللينكات القديمة كلها شغالة زي ما هي، ومحصلش فيها أي تغيير.</p>
+    <h1>كل البرامج في مكان واحد</h1>
+    <p class="fact">برامج العمل والألعاب والمكتبة — كل واحد بآخر نسخة، وبيتفتح على المتصفح على طول</p>
+    <p class="mode" id="mode">انت بتقرا الصفحة من الملف اللي على جهازك، فكل كارت بيفتح البرنامج اللي جنبه على طول من غير نت.</p>
   </header>
 
+  <a class="zip" href="https://github.com/ofawzy371/apps/releases/latest/download/AE-Apps.zip">
+    <span class="badge">الملف المضغوط · آخر نسخة</span>
+    <h2>كل البرامج في ملف واحد</h2>
+    <p>نزّل الملف مرة واحدة: فيه كل البرامج على آخر نسخة، وبيشتغل من غير نت.</p>
+    <span class="cta">نزّل AE-Apps.zip</span>
+  </a>
+  <p class="zipnote">اللينك ثابت وبينزّل أحدث نسخة لوحده. برنامجين بس محتاجين نت لحاجات معينة (أسعار السوق، وطقس المزرعة) — التفاصيل في الملف جوه.</p>
 
-  <div class="callout">
-    <h2>قبل ما تفتح أي لعبة</h2>
-    <p>الألعاب بتشتغل على المتصفح من غير تثبيت. ولو نزّلت نسخة أندرويد، أندرويد ممكن يسألك تسمح بالتثبيت من مصدر مش معروف، ولو ظهرلك أي تحذير من الموبايل وقت التثبيت متتجاهلوش وقوللي عليه.</p>
+  <div class="check">
+    <button class="check-btn" id="chk" type="button">تحقق من التحديث</button>
+    <p class="check-msg" id="chkmsg" role="status" aria-live="polite"></p>
   </div>
 
   <section>
-    <p class="kicker">عربي</p>
-    <h2>ألعاب عربي، من كي جي ١ لرابعة ابتدائي</h2>
+    <p class="kicker">برامج العمل</p>
+    <h2>الشغل والمزرعة والمحل</h2>
     <div class="cards">
 
       <article class="card">
-        <div class="card-head"><h3>قلم السحر</h3><span class="tag">على المتصفح</span></div>
-        <p class="aud">من كي جي ١ لرابعة ابتدائي</p>
-        <p class="about">خمس مراحل ورا بعض: الطفل يكتب الحرف بصباعه ويسمع نطقه، وبعدها دكان الكلمات، والقصة اللي بتكمّل، وصياد الحروف، والقواعد. حوالي ٢٠٠٠ كلمة وجملة.</p>
-        <dl class="meta">
-          <div><dt>النسخة</dt><dd>الصفحة مش مكتوب عليها رقم نسخة، واللينك بيتحدّث بنفسه</dd></div>
-        </dl>
-        <a class="btn" href="https://ofawzy371.github.io/magic-pen/">افتح اللعبة</a>
-        <p class="sub">نسخة الأندرويد مش منزّلة هنا دلوقتي، لحد ما نعرف التحذير اللي ظهر على الموبايل كان على أنهي ملف.</p>
+        <div class="card-head"><h3>السوق</h3><span class="tag warn">محتاج نت</span></div>
+        <p class="about">متابعة الذهب والبترول والعملات، بمستويات وأوقات بتوقيت القاهرة، وبيحدّث لوحده كل دقيقة. كل رقم مكتوب جنبه مصدره.</p>
+        <a class="btn" data-app="السوق" href="https://ofawzy371.github.io/market/">افتح البرنامج</a>
       </article>
 
       <article class="card">
-        <div class="card-head"><h3>لعبة الحروف ١٠٠</h3><span class="tag">على المتصفح</span></div>
-        <p class="aud">من كي جي ١ لتانية ابتدائي</p>
-        <p class="about">١٠٠ مستوى ورا بعض، وجواها ٨ أقسام: الرحلة، أكمل الكلمة، رتب الكلمة، المد، اقرا، وصّل، صندوق الكلمات، والبستان.</p>
-        <dl class="meta">
-          <div><dt>النسخة</dt><dd>الصفحة مش مكتوب عليها رقم نسخة، واللينك بيتحدّث بنفسه</dd></div>
-        </dl>
-        <a class="btn" href="https://ofawzy371.github.io/hurouf-100/">افتح اللعبة</a>
-        <p class="sub">تثبيت أندرويد اختياري (١٫٠٫١)، على صفحة التحميل القديمة: <a href="https://files.instinct.com/zguft8k0km9p">ملف التثبيت</a></p>
+        <div class="card-head"><h3>إدارة المزرعة</h3><span class="tag">محمي برمز</span></div>
+        <p class="about">إدارة مزرعة كاملة: أنواع ومراحل، علف، متابعة بيطرية، مواعيد، ودراسة جدوى. البرنامج مقفول برقم سري.</p>
+        <a class="btn" data-app="إدارة المزرعة" href="https://ofawzy371.github.io/mazra3a/">افتح البرنامج</a>
       </article>
 
       <article class="card">
-        <div class="card-head"><h3>لعبة الحروف والقراءة والمد</h3><span class="tag">النسخة القديمة</span></div>
-        <p class="aud">من كي جي ١ لتانية ابتدائي</p>
-        <p class="about">رحلة الـ٢٨ حرف، وجواها اقرا، والمد، ووصل، وأكمل الكلمة، ورتب الكلمة. سايبينها زي ما هي بالظبط، لأن فيه ناس لسه بتستخدمها.</p>
-        <dl class="meta">
-          <div><dt>النسخة</dt><dd>الصفحة مش مكتوب عليها رقم نسخة، واللينك بيتحدّث بنفسه</dd></div>
-        </dl>
-        <a class="btn" href="https://ofawzy371.github.io/hurouf-game/">افتح اللعبة</a>
+        <div class="card-head"><h3>دفتر البيع</h3></div>
+        <p class="about">برنامج مبيعات للمحل: تبيع، تحسب، وتعرف فلوسك وآجل عملائك. البيانات بتتحفظ على الموبايل ده وبس.</p>
+        <a class="btn" data-app="دفتر البيع" href="https://ofawzy371.github.io/apps/daftar-bay3.html">افتح البرنامج</a>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h3>دورات الفراخ</h3></div>
+        <p class="about">سجّل الكتاكيت والأعلاف والأدوية في كل دورة، وكل الأرقام بتتحسب لوحدها، ومع كل دورة مقارنة باللي قبلها.</p>
+        <a class="btn" data-app="دورات الفراخ" href="https://ofawzy371.github.io/dawrat-farakh/">افتح البرنامج</a>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h3>ورشة الجلد</h3><span class="tag">محمي برمز</span></div>
+        <p class="about">تصميم ورسم وطباعة بمقاس ١:١: العرض والارتفاع بالسنتيمتر، سمك القلم، خط الخياطة، وبدل القص — والبرنامج يتقفل برمز.</p>
+        <a class="btn" data-app="ورشة الجلد" href="https://ofawzy371.github.io/leather/">افتح البرنامج</a>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h3>طلب الفراخ</h3></div>
+        <p class="about">متجر فراخ طازة بالكيلو: تختار وتضيف للسلة، والأوردر بيوصلك على واتساب للتأكيد.</p>
+        <a class="btn" data-app="طلب الفراخ" href="https://ofawzy371.github.io/chicken/">افتح البرنامج</a>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h3>برنامج السلامة</h3></div>
+        <p class="about">سلامة الكابل تراي على قانون العمل ١٤ لسنة ٢٠٢٥ (الكتاب الرابع)، وكل رقم جنبه مصدره، واللي مش موثق مكتوب إنه إرشادي.</p>
+        <a class="btn" data-app="برنامج السلامة" href="https://ofawzy371.github.io/safety/">افتح البرنامج</a>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h3>مصنع البرامج</h3></div>
+        <p class="about">برنامج باسم العميل في دقيقة: تدخل الاسم والبيانات ويطلع لك برنامج جاهز يشتغل على المتصفح.</p>
+        <a class="btn" data-app="مصنع البرامج" href="https://ofawzy371.github.io/factory/">افتح البرنامج</a>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h3>مصنع المنتجات</h3></div>
+        <p class="about">كتاب أو مذكرة تدريبات أو بلانر: تختار النوع وعدد الصفحات واللون والسنة والمادة، وتشوف المحتوى قبل ما تطبعه.</p>
+        <a class="btn" data-app="مصنع المنتجات" href="https://ofawzy371.github.io/products/">افتح البرنامج</a>
       </article>
 
     </div>
   </section>
 
   <section>
-    <p class="kicker">English</p>
-    <h2>ألعاب إنجليزي، من كي جي ١ لرابعة ابتدائي</h2>
+    <p class="kicker">الألعاب</p>
+    <h2>ألعاب الأستاذة سالي</h2>
     <div class="cards">
 
       <article class="card">
-        <div class="card-head"><h3><bdi>Magic English</bdi></h3><span class="tag">على المتصفح</span></div>
-        <p class="aud">من <bdi>KG1</bdi> لأربعة ابتدائي</p>
-        <p class="about">كلمات بصور، جمل، قواعد، سماع، كتابة، دكان الكلمات، وقصص. المستويات ستة: كي جي ١، كي جي ٢، وأولى لتانية ورابعة ابتدائي.</p>
-        <dl class="meta">
-          <div><dt>النسخة</dt><dd>الصفحة مش مكتوب عليها رقم نسخة، واللينك بيتحدّث بنفسه</dd></div>
-        </dl>
-        <p class="note">التقدّم بيتحفظ على الموبايل، فتقدر تكمّل من حيث ما وقفت.</p>
-        <a class="btn" href="https://ofawzy371.github.io/magic-english/">افتح اللعبة</a>
-        <p class="sub">تثبيت أندرويد اختياري (١٫٠)، على صفحة التحميل القديمة: <a href="https://files.instinct.com/z65y2t5xmvjh-magic-english-for-kg1-to-grade">ملف التثبيت</a></p>
+        <div class="card-head"><h3>قلم السحر</h3></div>
+        <p class="about">خمس مراحل عربي من كي جي ١ لرابعة ابتدائي: يكتب الحرف ويسمع نطقه، دكان الكلمات، القصة اللي بتكمّل، صياد الحروف، والقواعد.</p>
+        <a class="btn" data-app="قلم السحر" href="https://ofawzy371.github.io/magic-pen/">افتح اللعبة</a>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h3>اللعبة الإنجليزية</h3></div>
+        <p class="about">Magic English من KG1 لـ Grade 4: كلمات وأصوات وجمل وقصص، وكل مستوى بيبني على اللي قبله.</p>
+        <a class="btn" data-app="اللعبة الإنجليزية" href="https://ofawzy371.github.io/magic-english/">افتح اللعبة</a>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h3>لعبة الحروف ١٠٠</h3></div>
+        <p class="about">١٠٠ مستوى من كي جي ١ لتانية ابتدائي: الرحلة، أكمل الكلمة، رتب الكلمة، المد، اقرا، وصّل، وصندوق الكلمات. الأقسام بتتفتح بالتدريج.</p>
+        <a class="btn" data-app="لعبة الحروف ١٠٠" href="https://ofawzy371.github.io/hurouf-100/">افتح اللعبة</a>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h3>لعبة الحروف القديمة</h3></div>
+        <p class="about">لعبة الحروف والقراءة والمد — رحلة الحروف من أول حرف، بنفس ترتيب النسخة القديمة.</p>
+        <a class="btn" data-app="لعبة الحروف القديمة" href="https://ofawzy371.github.io/hurouf-game/">افتح اللعبة</a>
+      </article>
+
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">المكتبة والمساعد</p>
+    <h2>القراية والمساعدة</h2>
+    <div class="cards">
+
+      <article class="card">
+        <div class="card-head"><h3>المكتبة</h3></div>
+        <p class="about">المكتبة الشاملة: كتب كاملة تتقرأ هنا بالعربي والإنجليزي في علم النفس والصحة النفسية والاجتماع والفلسفة والمنطق والتنمية البشرية، وبتكمّل من حيث ما وقفت.</p>
+        <a class="btn" data-app="المكتبة" href="https://ofawzy371.github.io/maktaba/">افتح المكتبة</a>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h3>المساعد الذكي</h3><span class="tag warn">محتاج نت</span></div>
+        <p class="about">مساعد عام: كتابة، ترجمة، شرح، كود، وتلخيص، وبريف اليوم. الإجابة قصيرة افتراضيًا، ولو عايز تفاصيل اضغط «إجابة مفصلة».</p>
+        <a class="btn" data-app="المساعد الذكي" href="https://ofawzy371.github.io/chat/">افتح المساعد</a>
       </article>
 
     </div>
   </section>
 
   <footer>
-    كل لينك في الصفحة دي فتحته بنفسي يوم السبت ١٢ ديسمبر ٢٠٢٦، وشفت النسخة اللي عليه. مفيش لعبة قديمة اتغيّر فيها حاجة.
+    كل اللينكات دي بتفتح على المتصفح على طول من غير تثبيت. الملف المضغوط فيه نفس البرامج على آخر نسخة، وتقدر تفتحه من الموبايل بالـ Files أو من الكمبيوتر بفك الضغط وفتح index.html.
   </footer>
 
 </div>
+
+<script>
+/* الصفحة واحدة وبتشتغل في مكانين:
+   - من الموقع (http/https): كل كارت بيفتح اللينك الحي.
+   - من الملف المضغوط على الجهاز (file://): كل كارت بيفتح مجلد البرنامج العربي اللي جنبه،
+     واسم الملف جوه المجلد هو نفس اسم المجلد + .html
+     مثال: ./برنامج السلامة/برنامج السلامة.html
+   نفس الملف، مش نسختين. */
+(function(){
+  var isFile = (location.protocol === 'file:');
+  var note = document.getElementById('mode');
+  if (isFile && note) note.className = 'mode on';
+  if (!isFile) return;                       /* على الموقع: اللينكات زي ما هي */
+  var links = document.querySelectorAll('a[data-app]');
+  for (var i = 0; i < links.length; i++) {
+    var name = links[i].getAttribute('data-app');
+    links[i].setAttribute('href', './' + encodeURI(name) + '/' + encodeURI(name) + '.html');
+    links[i].removeAttribute('target');
+  }
+})();
+
+/* تحقق من التحديث: بيقارن تاج آخر إصدار في ريبو apps بالتاج اللي الصفحة نازلة معاه.
+   المقارنة بالـtag مش باليوم، عشان نسخة مصححة تنزل نفس اليوم تتكشف.
+   ← لما تنزّل إصدار جديد، بدّل السطر اللي تحت بتاجه. */
+(function(){
+  var BUILT_TAG = 'ae-apps-2026-12-23-r3';
+  var API = 'https://api.github.com/repos/ofawzy371/apps/releases/latest';
+  var ZIP = 'https://github.com/ofawzy371/apps/releases/latest/download/AE-Apps.zip';
+  var btn = document.getElementById('chk'), msg = document.getElementById('chkmsg');
+  if (!btn || !msg) return;
+
+  function parseTag(t){
+    var m = /^(?:ae-apps-)?(\d{4})-(\d{2})-(\d{2})(?:-r(\d+))?$/.exec(t || '');
+    if (!m) return null;
+    return { d: m[1] + '-' + m[2] + '-' + m[3], r: parseInt(m[4] || '1', 10) };
+  }
+  function cmp(a, b){
+    if (!a || !b) return null;
+    if (a.d !== b.d) return a.d > b.d ? 1 : -1;
+    if (a.r !== b.r) return a.r > b.r ? 1 : -1;
+    return 0;
+  }
+  function say(text, cls){
+    msg.textContent = '';
+    msg.className = 'check-msg' + (cls ? ' ' + cls : '');
+    msg.appendChild(document.createTextNode(text));
+  }
+
+  btn.addEventListener('click', function(){
+    btn.disabled = true;
+    say('بيفحص…');
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 9000);
+    fetch(API, ctrl ? {signal: ctrl.signal, cache:'no-store'} : {cache:'no-store'})
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(j){
+        clearTimeout(timer);
+        var latest = j && j.tag_name ? String(j.tag_name) : '';
+        if (!latest) throw new Error('no tag');
+        var c = cmp(parseTag(latest), parseTag(BUILT_TAG));
+        if (latest === BUILT_TAG || c === 0) {
+          say('الصفحة على آخر نسخة (' + BUILT_TAG + ').', 'ok');
+        } else if (c === null || c > 0) {
+          msg.className = 'check-msg new';
+          msg.textContent = 'فيه نسخة أحدث (' + latest + '). حمّلها من هنا: ';
+          var a = document.createElement('a');
+          a.href = ZIP; a.textContent = 'AE-Apps.zip';
+          msg.appendChild(a);
+        } else {
+          say('الصفحة على نسخة أحدث من آخر إصدار منشور (' + BUILT_TAG + ').', 'ok');
+        }
+      })
+      .catch(function(){ clearTimeout(timer); say('الفحص محتاج نت. الصفحة شغالة عادي.', ''); })
+      .then(function(){ btn.disabled = false; });
+  });
+})();
+</script>
 </body>
 </html>
